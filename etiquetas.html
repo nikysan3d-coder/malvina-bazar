@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Generador de Etiquetas</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect x='4' y='2' width='18' height='26' rx='2' fill='%231a1a1a'/><circle cx='13' cy='6' r='2' fill='white'/><line x1='7' y1='13' x2='19' y2='13' stroke='white' stroke-width='2' stroke-linecap='round'/><line x1='7' y1='18' x2='19' y2='18' stroke='white' stroke-width='2' stroke-linecap='round'/><line x1='7' y1='23' x2='14' y2='23' stroke='%23cc0000' stroke-width='2' stroke-linecap='round'/><circle cx='24' cy='10' r='6' fill='%23cc0000'/><text x='24' y='14' text-anchor='middle' font-size='9' font-weight='900' fill='white' font-family='Arial'>$</text></svg>">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: Arial, sans-serif; background: #f0f0f0; color: #1a1a1a; }
+#app { max-width: 860px; margin: 0 auto; padding: 24px 16px; }
+h1 { font-size: 22px; font-weight: 800; margin-bottom: 20px; }
+.card { background: white; border-radius: 12px; border: 1px solid #ddd; padding: 20px; margin-bottom: 16px; }
+.card h2 { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; color: #666; margin-bottom: 14px; }
+.tabs { display: flex; margin-bottom: 14px; border: 1px solid #ddd; border-radius: 8px; overflow: hidden; }
+.tab { flex: 1; padding: 9px 6px; font-size: 12px; font-weight: 600; cursor: pointer; background: white; border: none; color: #666; line-height: 1.3; }
+.tab.active { background: #1a1a1a; color: white; }
+#paste-area { width: 100%; height: 180px; border: 1px solid #ddd; border-radius: 8px; padding: 10px; font-size: 13px; font-family: Arial, sans-serif; resize: vertical; line-height: 1.6; }
+.paste-hint { font-size: 12px; color: #888; margin-top: 8px; line-height: 1.6; }
+.paste-hint code { background: #f5f5f5; border-radius: 4px; padding: 1px 5px; font-size: 11px; color: #444; }
+.price-type-box { margin-top: 12px; background: #f8f8f8; border: 1px solid #e0e0e0; border-radius: 8px; padding: 12px 14px; display: flex; align-items: flex-start; gap: 10px; }
+.price-type-box input[type=checkbox] { width: 17px; height: 17px; margin-top: 2px; cursor: pointer; accent-color: #1a1a1a; flex-shrink: 0; }
+.price-type-box label { font-size: 13px; color: #333; cursor: pointer; line-height: 1.5; }
+.price-type-box label strong { color: #1a1a1a; }
+.price-type-box label span { display: block; font-size: 11px; color: #888; margin-top: 2px; }
+.col-labels { display: grid; grid-template-columns: 1fr 160px 36px; gap: 8px; margin-bottom: 4px; }
+.col-labels span { font-size: 11px; color: #999; font-weight: 600; text-transform: uppercase; letter-spacing: 0.3px; }
+.product-row { display: grid; grid-template-columns: 1fr 160px 36px; gap: 8px; margin-bottom: 6px; align-items: center; }
+.product-row input { border: 1px solid #ddd; border-radius: 8px; padding: 8px 10px; font-size: 13px; width: 100%; }
+.product-row input:focus { outline: none; border-color: #1a1a1a; }
+.btn-del { background: none; border: 1px solid #ddd; border-radius: 8px; width: 36px; height: 36px; cursor: pointer; font-size: 15px; color: #999; }
+.btn-del:hover { background: #fee; border-color: #f99; color: #c00; }
+.row-btns { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+.btn { border: 1px solid #ddd; border-radius: 8px; padding: 9px 16px; font-size: 13px; cursor: pointer; background: white; color: #1a1a1a; font-weight: 600; }
+.btn:hover { background: #f5f5f5; }
+.btn-dark { background: #1a1a1a; color: white; border-color: #1a1a1a; }
+.btn-dark:hover { background: #333; }
+.btn-green { background: #1a5c2a; color: white; border-color: #1a5c2a; font-size: 15px; padding: 11px 28px; }
+.btn-green:hover { background: #227a38; }
+.opt-row { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 13px; color: #555; }
+.opt-row input[type=checkbox] { width: 16px; height: 16px; cursor: pointer; accent-color: #1a1a1a; }
+#parse-preview { margin-top: 10px; display: none; }
+#parse-preview .parse-title { font-size: 11px; font-weight: 700; color: #666; text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 6px; }
+.parse-row { display: flex; gap: 8px; align-items: center; font-size: 12px; padding: 4px 8px; border-radius: 6px; margin-bottom: 3px; }
+.parse-row.ok { background: #f0f7f0; }
+.parse-row.err { background: #fff0f0; color: #c00; }
+.parse-name { flex: 1; font-weight: 600; }
+.parse-price { color: #1a5c2a; font-weight: 700; white-space: nowrap; }
+
+/* CALCULADORA */
+.calc-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.calc-box { background: #f8f8f8; border-radius: 10px; padding: 16px; }
+.calc-box p { font-size: 12px; font-weight: 700; text-transform: uppercase; color: #666; margin-bottom: 10px; letter-spacing: 0.4px; }
+.calc-input-row { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.calc-input-row span { font-size: 14px; font-weight: 700; color: #555; }
+.calc-input-row input { flex: 1; border: 1px solid #ddd; border-radius: 8px; padding: 9px 10px; font-size: 16px; font-weight: 700; width: 100%; }
+.calc-input-row input:focus { outline: none; border-color: #1a1a1a; }
+.calc-results { display: none; }
+.calc-row { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px solid #e8e8e8; }
+.calc-row:last-child { border-bottom: none; }
+.calc-row.cuota .calc-lbl { color: #cc0000; }
+.calc-row.cuota .calc-val { color: #cc0000; }
+.calc-row.muted .calc-lbl { color: #aaa; }
+.calc-row.muted .calc-val { color: #888; font-size: 12px !important; }
+.calc-lbl { font-size: 11px; font-weight: 700; text-transform: uppercase; color: #555; }
+.calc-val { font-size: 18px; font-weight: 900; color: #1a1a1a; }
+.calc-divider { border: none; border-top: 1px solid #ddd; margin: 6px 0; }
+
+/* PREVIEW */
+#preview-area { display: none; }
+.preview-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; flex-wrap: wrap; gap: 10px; }
+.preview-header h2 { font-size: 16px; font-weight: 700; }
+.page-nav { display: flex; align-items: center; gap: 10px; font-size: 13px; color: #555; }
+.page-nav button { border: 1px solid #ddd; border-radius: 6px; padding: 5px 12px; cursor: pointer; background: white; font-size: 13px; font-weight: 600; }
+.page-nav button:disabled { opacity: 0.35; cursor: default; }
+.sheet-viewport { background: #888; border-radius: 8px; padding: 16px; overflow: hidden; margin-bottom: 16px; }
+.sheet { width: 794px; height: 1123px; background: white; padding: 45px; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(5, 1fr); gap: 3px; }
+.tag { outline: 1.5px solid #333; display: flex; flex-direction: column; overflow: hidden; background: white; }
+.tag.empty-border { outline: 1.5px dashed #bbb; }
+.tag.empty-blank  { outline: none; }
+.tag-header { background: white; border-bottom: 1.5px solid #333; padding: 5px 8px 4px; flex-shrink: 0; display: flex; align-items: flex-start; justify-content: space-between; gap: 5px; min-height: 54px; }
+.tag-name { color: #1a1a1a; font-weight: 800; line-height: 1.2; flex: 1; word-break: break-word; text-transform: uppercase; }
+.tag-list { display: flex; flex-direction: column; align-items: flex-end; flex-shrink: 0; }
+.tag-list .lbl { color: #1a1a1a; font-size: 9px; font-weight: 700; text-transform: uppercase; }
+.tag-list .val { color: #1a1a1a; font-weight: 900; white-space: nowrap; line-height: 1.1; }
+.tag-rows { background: white; flex: 1; display: flex; flex-direction: column; }
+.prow { display: flex; align-items: center; justify-content: space-between; padding: 0 10px; flex: 1; border-bottom: 1px solid #e0e0e0; }
+.prow:last-child { border-bottom: none; }
+.prow .pl { font-size: 13px; font-weight: 800; color: #1a1a1a; text-transform: uppercase; line-height: 1.2; }
+.prow .pv { font-size: 20px; font-weight: 900; color: #1a1a1a; white-space: nowrap; }
+.prow.cuota .pl { color: #cc0000; font-size: 11px; }
+.prow.cuota .pv { color: #cc0000; }
+.empty-header { background: white; border-bottom: 1.5px dashed #ccc; min-height: 54px; flex-shrink: 0; }
+.cuota-empty-wrap { display: flex; flex-direction: column; }
+.cuota-empty-wrap .top-line { font-size: 11px; font-weight: 800; color: #cc0000; text-transform: uppercase; line-height: 1.2; }
+.cuota-empty-wrap .bot-line { display: flex; align-items: center; gap: 6px; margin-top: 2px; }
+.cuota-empty-wrap .bot-line span { font-size: 11px; font-weight: 800; color: #cc0000; text-transform: uppercase; white-space: nowrap; }
+</style>
+</head>
+<body>
+<div id="app">
+  <h1>🏷️ Generador de Etiquetas</h1>
+
+  <!-- PRODUCTOS -->
+  <div class="card">
+    <h2>Productos</h2>
+    <div class="tabs">
+      <button class="tab active" onclick="switchTab('paste')">Pegar lista</button>
+      <button class="tab" onclick="switchTab('manual')">Uno por uno</button>
+    </div>
+
+    <div id="tab-paste">
+      <textarea id="paste-area" placeholder="Pegá tu lista acá. Cada línea = un producto.
+
+Formatos aceptados:
+  CACEROLA 20CM HUDSON, 27000
+  Botella deportiva 1200; 30000
+  Sartén antiadherente 28cm	14500
+  Cacerola 24cm Hudson $ 31.000" oninput="liveParsePreview()"></textarea>
+      <p class="paste-hint">
+        Separadores aceptados: <code>coma</code> <code>punto y coma</code> <code>tabulación</code> <code>$</code><br>
+        Si copiás desde Excel con columnas separadas, la tabulación funciona directo.
+      </p>
+      <div class="price-type-box">
+        <input type="checkbox" id="is-lista-price">
+        <label for="is-lista-price">
+          <strong>Los precios son de lista (precio final de venta)</strong>
+          <span>Marcá esto si ya tenés el precio de lista. Sin esto se toman como precio de compra y se aplica el margen.</span>
+        </label>
+      </div>
+      <div id="parse-preview">
+        <p class="parse-title">Productos detectados:</p>
+        <div id="parse-rows"></div>
+      </div>
+    </div>
+
+    <div id="tab-manual" style="display:none">
+      <div class="price-type-box" style="margin-bottom:12px;margin-top:0">
+        <input type="checkbox" id="is-lista-price-manual">
+        <label for="is-lista-price-manual">
+          <strong>Los precios son de lista (precio final de venta)</strong>
+          <span>Marcá esto si ya tenés el precio de lista. Sin esto se toman como precio de compra.</span>
+        </label>
+      </div>
+      <div class="col-labels">
+        <span>Nombre del producto</span><span id="manual-col-precio">Precio de compra ($)</span><span></span>
+      </div>
+      <div id="product-list"></div>
+      <button class="btn" onclick="addRow()" style="margin-top:6px">+ Agregar producto</button>
+    </div>
+
+    <div class="row-btns">
+      <button class="btn btn-dark" onclick="generateLabels()">Generar etiquetas ↗</button>
+    </div>
+    <div class="opt-row">
+      <input type="checkbox" id="show-empty" checked>
+      <label for="show-empty">Incluir etiquetas vacías con borde (para completar a mano)</label>
+    </div>
+  </div>
+
+  <!-- CALCULADORA -->
+  <div class="card">
+    <h2>🧮 Calculadora de precios</h2>
+    <div class="calc-cols">
+
+      <div class="calc-box">
+        <p>Precio de compra → Venta</p>
+        <div class="calc-input-row">
+          <span>$</span>
+          <input type="number" id="calc-compra" placeholder="Ej: 27000" oninput="calcDesdeCompra()">
+        </div>
+        <div class="calc-results" id="calc-compra-out">
+          <div class="calc-row"><span class="calc-lbl">LISTA</span><span class="calc-val" id="co-lista"></span></div>
+          <div class="calc-row"><span class="calc-lbl">EFECTIVO</span><span class="calc-val" id="co-efec"></span></div>
+          <div class="calc-row"><span class="calc-lbl">QR</span><span class="calc-val" id="co-qr"></span></div>
+          <div class="calc-row cuota"><span class="calc-lbl">3 CUOTAS S/INT</span><span class="calc-val" id="co-cuota"></span></div>
+          <div class="calc-row muted"><span class="calc-lbl">Margen aplicado</span><span class="calc-val" id="co-margen"></span></div>
+        </div>
+      </div>
+
+      <div class="calc-box">
+        <p>Precio de lista → Compra</p>
+        <div class="calc-input-row">
+          <span>$</span>
+          <input type="number" id="calc-lista" placeholder="Ej: 65200" oninput="calcDesdeLista()">
+        </div>
+        <div class="calc-results" id="calc-lista-out">
+          <div class="calc-row"><span class="calc-lbl">PRECIO DE COMPRA aprox.</span><span class="calc-val" id="li-compra"></span></div>
+          <div class="calc-row"><span class="calc-lbl">EFECTIVO</span><span class="calc-val" id="li-efec"></span></div>
+          <div class="calc-row"><span class="calc-lbl">QR</span><span class="calc-val" id="li-qr"></span></div>
+          <div class="calc-row cuota"><span class="calc-lbl">3 CUOTAS S/INT</span><span class="calc-val" id="li-cuota"></span></div>
+          <div class="calc-row muted"><span class="calc-lbl">Margen aplicado</span><span class="calc-val" id="li-margen"></span></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- PREVIEW -->
+  <div id="preview-area">
+    <div class="preview-header">
+      <h2 id="preview-title">Vista previa</h2>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+        <div class="page-nav">
+          <button id="btn-prev" onclick="changePage(-1)">◀ Anterior</button>
+          <span id="page-indicator">Hoja 1 de 1</span>
+          <button id="btn-next" onclick="changePage(1)">Siguiente ▶</button>
+        </div>
+        <button class="btn btn-green" onclick="openPrint()">🖨️ Imprimir / Guardar PDF</button>
+      </div>
+    </div>
+    <div class="sheet-viewport" id="sheet-viewport">
+      <div id="sheet-scaler" style="transform-origin:top left;">
+        <div id="sheet-display"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+var activeTab = 'paste';
+var manualProducts = [{name:'',price:0}];
+var allPages = [];
+var currentPage = 0;
+
+function switchTab(tab) {
+  activeTab = tab;
+  document.querySelectorAll('.tab').forEach(function(t,i){
+    t.classList.toggle('active', (i===0&&tab==='paste')||(i===1&&tab==='manual'));
+  });
+  document.getElementById('tab-paste').style.display  = tab==='paste'  ? '' : 'none';
+  document.getElementById('tab-manual').style.display = tab==='manual' ? '' : 'none';
+}
+
+document.getElementById('is-lista-price').addEventListener('change', function(){
+  document.getElementById('is-lista-price-manual').checked = this.checked;
+  updateManualColLabel();
+});
+document.getElementById('is-lista-price-manual').addEventListener('change', function(){
+  document.getElementById('is-lista-price').checked = this.checked;
+  updateManualColLabel();
+});
+function updateManualColLabel() {
+  var isLista = document.getElementById('is-lista-price-manual').checked;
+  document.getElementById('manual-col-precio').textContent = isLista ? 'Precio de lista ($)' : 'Precio de compra ($)';
+}
+
+function renderRows() {
+  var c = document.getElementById('product-list');
+  c.innerHTML = '';
+  manualProducts.forEach(function(p,i){
+    var row = document.createElement('div');
+    row.className = 'product-row';
+    row.innerHTML =
+      '<input type="text" placeholder="Nombre del producto" value="'+p.name+'" oninput="manualProducts['+i+'].name=this.value.toUpperCase();this.value=this.value.toUpperCase()">' +
+      '<input type="number" placeholder="Precio" value="'+(p.price||'')+'" oninput="manualProducts['+i+'].price=parseInt(this.value)||0" style="text-align:right">' +
+      '<button class="btn-del" onclick="removeRow('+i+')">✕</button>';
+    c.appendChild(row);
+  });
+}
+function addRow()     { manualProducts.push({name:'',price:0}); renderRows(); }
+function removeRow(i) { manualProducts.splice(i,1); if(!manualProducts.length) manualProducts.push({name:'',price:0}); renderRows(); }
+renderRows();
+
+function parseLine(line) {
+  line = line.trim();
+  if (!line) return null;
+  var name, priceStr;
+  var dollarIdx = line.lastIndexOf('$');
+  if (dollarIdx > 0) {
+    var before = line.substring(0, dollarIdx).trim().replace(/[,;]$/, '').trim();
+    var after  = line.substring(dollarIdx + 1).trim();
+    if (before.length > 0 && /\d/.test(after)) { name = before; priceStr = after; }
+  }
+  if (!name) {
+    var m = line.match(/^(.+?)[\t,;]\s*\$?\s*(\d[\d.,\s]*)$/);
+    if (m) { name = m[1].trim(); priceStr = m[2].trim(); }
+  }
+  if (!name || !priceStr) return null;
+  var price = parseInt(priceStr.replace(/[\s.]/g,'').replace(',','')) || 0;
+  if (!price) return null;
+  return { name: name.toUpperCase(), price: price };
+}
+
+function parseAll(text) {
+  return text.split('\n').map(parseLine).filter(Boolean);
+}
+
+function liveParsePreview() {
+  var text = document.getElementById('paste-area').value;
+  var lines = text.split('\n').filter(function(l){ return l.trim(); });
+  var box = document.getElementById('parse-preview');
+  var rowsEl = document.getElementById('parse-rows');
+  if (!lines.length) { box.style.display='none'; return; }
+  box.style.display = '';
+  var html = '';
+  lines.forEach(function(line){
+    var r = parseLine(line);
+    if (r) {
+      html += '<div class="parse-row ok"><span class="parse-name">'+r.name+'</span><span class="parse-price">$ '+r.price.toLocaleString('es-AR')+'</span></div>';
+    } else if (line.trim()) {
+      html += '<div class="parse-row err">⚠ No detectado: '+line.trim()+'</div>';
+    }
+  });
+  rowsEl.innerHTML = html;
+}
+
+function calcList(cost) { return Math.ceil(cost*(cost<15000?2.2:1.95)/100)*100; }
+function calcEfec(list) { return Math.round(list*0.90/100)*100; }
+function calcQR(list)   { return Math.round(list*0.95/100)*100; }
+function calcCuota(list){ return Math.floor(list/3); }
+function fmt(n)         { return '$ '+n.toLocaleString('es-AR'); }
+
+function tagHTML(p, isLista) {
+  var list = isLista ? Math.round(p.price/100)*100 : calcList(p.price);
+  var ef=calcEfec(list), qr=calcQR(list), cuota=calcCuota(list);
+  var nl=p.name.length;
+  var nfs=nl>45?9:nl>35?10:nl>25?11:nl>16?12:13;
+  var ps=list.toLocaleString('es-AR').length;
+  var vfs=ps>8?13:ps>6?15:18;
+  return '<div class="tag">'+
+    '<div class="tag-header">'+
+      '<div class="tag-name" style="font-size:'+nfs+'px">'+p.name+'</div>'+
+      '<div class="tag-list"><span class="lbl">LISTA</span><span class="val" style="font-size:'+vfs+'px">'+fmt(list)+'</span></div>'+
+    '</div>'+
+    '<div class="tag-rows">'+
+      '<div class="prow"><span class="pl">EFECTIVO</span><span class="pv">'+fmt(ef)+'</span></div>'+
+      '<div class="prow"><span class="pl">QR</span><span class="pv">'+fmt(qr)+'</span></div>'+
+      '<div class="prow cuota"><span class="pl">3 CUOTAS SIN INTERES DE:</span><span class="pv">'+fmt(cuota)+'</span></div>'+
+    '</div></div>';
+}
+
+function emptyBorderHTML() {
+  return '<div class="tag empty-border">'+
+    '<div class="empty-header"></div>'+
+    '<div class="tag-rows">'+
+      '<div class="prow"><span class="pl">EFECTIVO</span></div>'+
+      '<div class="prow"><span class="pl">QR</span></div>'+
+      '<div class="prow cuota">'+
+        '<div class="cuota-empty-wrap">'+
+          '<span class="top-line">3 CUOTAS</span>'+
+          '<div class="bot-line"><span>SIN INTERES DE:</span></div>'+
+        '</div>'+
+      '</div>'+
+    '</div></div>';
+}
+function emptyBlankHTML() { return '<div class="tag empty-blank"></div>'; }
+
+function generateLabels() {
+  var products, isLista;
+  if (activeTab==='paste') {
+    products = parseAll(document.getElementById('paste-area').value);
+    isLista  = document.getElementById('is-lista-price').checked;
+    if (!products.length) { alert('No se detectaron productos validos.\nCada linea debe tener NOMBRE y PRECIO separados por coma, punto y coma, tabulacion o $.'); return; }
+  } else {
+    products = manualProducts.filter(function(p){ return p.name.trim()&&p.price>0; });
+    isLista  = document.getElementById('is-lista-price-manual').checked;
+    if (!products.length) { alert('Agrega al menos un producto con nombre y precio.'); return; }
+  }
+  var showEmpty = document.getElementById('show-empty').checked;
+  var PER=15, pages=Math.ceil(products.length/PER);
+  allPages=[];
+  for (var pg=0; pg<pages; pg++) {
+    var slice=products.slice(pg*PER,(pg+1)*PER);
+    var html=slice.map(function(p){ return tagHTML(p,isLista); }).join('');
+    var rem=PER-slice.length;
+    for (var e=0;e<rem;e++) html+=showEmpty?emptyBorderHTML():emptyBlankHTML();
+    allPages.push({html:html,count:slice.length});
+  }
+  currentPage=0;
+  showPage(0);
+  document.getElementById('preview-area').style.display='block';
+  document.getElementById('preview-area').scrollIntoView({behavior:'smooth'});
+}
+
+function showPage(pg) {
+  currentPage=pg;
+  document.getElementById('sheet-display').innerHTML='<div class="sheet">'+allPages[pg].html+'</div>';
+  document.getElementById('page-indicator').textContent='Hoja '+(pg+1)+' de '+allPages.length;
+  document.getElementById('btn-prev').disabled=pg===0;
+  document.getElementById('btn-next').disabled=pg===allPages.length-1;
+  document.getElementById('preview-title').textContent='Vista previa - '+allPages[pg].count+' producto(s) en esta hoja';
+  applyScale();
+}
+
+function changePage(dir) { showPage(Math.max(0,Math.min(allPages.length-1,currentPage+dir))); }
+
+function applyScale() {
+  var viewport=document.getElementById('sheet-viewport');
+  var scaler=document.getElementById('sheet-scaler');
+  var avail=viewport.clientWidth-32;
+  var scale=Math.min(1,avail/794);
+  scaler.style.transform='scale('+scale+')';
+  scaler.style.width='794px';
+  scaler.style.height=(1123*scale)+'px';
+  viewport.style.height=(1123*scale+32)+'px';
+}
+
+function openPrint() {
+  var printCSS = [
+    '*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }',
+    'body { font-family: Arial, sans-serif; background: white; }',
+    '@page { size: A4; margin: 12mm; }',
+    '.page-break { page-break-after: always; break-after: page; }',
+    '.page-break:last-child { page-break-after: avoid; break-after: avoid; }',
+    '.sheet { width: 100%; height: 267mm; display: grid; grid-template-columns: repeat(3,1fr); grid-template-rows: repeat(5,1fr); gap: 2px; }',
+    '.tag { outline: 1.5px solid #333; display: flex; flex-direction: column; overflow: hidden; background: white; }',
+    '.tag.empty-border { outline: 1.5px dashed #bbb; }',
+    '.tag.empty-blank { outline: none; }',
+    '.tag-header { background: white; border-bottom: 1.5px solid #333; padding: 5px 8px 4px; flex-shrink: 0; display: flex; align-items: flex-start; justify-content: space-between; gap: 5px; min-height: 54px; }',
+    '.tag-name { color: #1a1a1a; font-weight: 800; line-height: 1.2; flex: 1; word-break: break-word; text-transform: uppercase; }',
+    '.tag-list { display: flex; flex-direction: column; align-items: flex-end; flex-shrink: 0; }',
+    '.tag-list .lbl { color: #1a1a1a; font-size: 9px; font-weight: 700; text-transform: uppercase; }',
+    '.tag-list .val { color: #1a1a1a; font-weight: 900; white-space: nowrap; line-height: 1.1; }',
+    '.tag-rows { background: white; flex: 1; display: flex; flex-direction: column; }',
+    '.prow { display: flex; align-items: center; justify-content: space-between; padding: 0 10px; flex: 1; border-bottom: 1px solid #e0e0e0; }',
+    '.prow:last-child { border-bottom: none; }',
+    '.prow .pl { font-size: 13px; font-weight: 800; color: #1a1a1a; text-transform: uppercase; line-height: 1.2; }',
+    '.prow .pv { font-size: 20px; font-weight: 900; color: #1a1a1a; white-space: nowrap; }',
+    '.prow.cuota .pl { color: #cc0000; font-size: 11px; }',
+    '.prow.cuota .pv { color: #cc0000; }',
+    '.empty-header { background: white; border-bottom: 1.5px dashed #ccc; min-height: 54px; flex-shrink: 0; }',
+    '.cuota-empty-wrap { display: flex; flex-direction: column; }',
+    '.cuota-empty-wrap .top-line { font-size: 11px; font-weight: 800; color: #cc0000; text-transform: uppercase; line-height: 1.2; }',
+    '.cuota-empty-wrap .bot-line { display: flex; align-items: center; gap: 6px; margin-top: 2px; }',
+    '.cuota-empty-wrap .bot-line span { font-size: 11px; font-weight: 800; color: #cc0000; text-transform: uppercase; white-space: nowrap; }'
+  ].join(' ');
+
+  var body = '';
+  for (var pg=0; pg<allPages.length; pg++) {
+    body += '<div class="page-break"><div class="sheet">'+allPages[pg].html+'</div></div>';
+  }
+
+  var win = window.open('', '_blank', 'width=900,height=700');
+  win.document.open();
+  win.document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>Etiquetas</title><style>'+printCSS+'</style></head><body>'+body+'<scr'+'ipt>window.onload=function(){window.print();window.onafterprint=function(){window.close();};};<'+'/script></body></html>');
+  win.document.close();
+}
+
+// CALCULADORA
+function calcDesdeCompra() {
+  var cost = parseInt(document.getElementById('calc-compra').value) || 0;
+  var out = document.getElementById('calc-compra-out');
+  if (!cost) { out.style.display='none'; return; }
+  var list  = calcList(cost);
+  var ef    = calcEfec(list);
+  var qr    = calcQR(list);
+  var cuota = calcCuota(list);
+  document.getElementById('co-lista').textContent  = fmt(list);
+  document.getElementById('co-efec').textContent   = fmt(ef);
+  document.getElementById('co-qr').textContent     = fmt(qr);
+  document.getElementById('co-cuota').textContent  = fmt(cuota);
+  document.getElementById('co-margen').textContent = (cost<15000?'120%':'95%') + ' (compra ' + (cost<15000?'menor':'mayor o igual') + ' a $15.000)';
+  out.style.display = 'block';
+}
+
+function calcDesdeLista() {
+  var list = parseInt(document.getElementById('calc-lista').value) || 0;
+  var out  = document.getElementById('calc-lista-out');
+  if (!list) { out.style.display='none'; return; }
+  var costA = list / 2.2;
+  var costB = list / 1.95;
+  var cost, pct;
+  if (costA < 15000) { cost = costA; pct = '120%'; }
+  else               { cost = costB; pct = '95%'; }
+  var ef    = calcEfec(list);
+  var qr    = calcQR(list);
+  var cuota = calcCuota(list);
+  document.getElementById('li-compra').textContent = '$ ' + Math.round(cost).toLocaleString('es-AR');
+  document.getElementById('li-efec').textContent   = fmt(ef);
+  document.getElementById('li-qr').textContent     = fmt(qr);
+  document.getElementById('li-cuota').textContent  = fmt(cuota);
+  document.getElementById('li-margen').textContent = pct + ' (compra ' + (cost<15000?'menor':'mayor o igual') + ' a $15.000)';
+  out.style.display = 'block';
+}
+
+window.addEventListener('resize', function(){ if(allPages.length) applyScale(); });
+</script>
+</body>
+</html>

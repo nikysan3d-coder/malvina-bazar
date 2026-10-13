@@ -740,6 +740,9 @@
       <div class="nav-item" onclick="goTo('envios')">
         <span class="nav-icon">📦</span> WhatsApp / Envíos
       </div>
+      <div class="nav-item" onclick="goTo('etiquetas')">
+        <span class="nav-icon">🏷️</span> Etiquetas
+      </div>
       <div class="nav-item" onclick="goTo('devoluciones')">
         <span class="nav-icon">↩️</span> Devoluciones
       </div>
@@ -1382,6 +1385,24 @@
       <div class="card">
         <div class="card-title">Pendientes operativos</div>
         <div id="envios-alertas"></div>
+      </div>
+    </div>
+
+    <!-- ETIQUETAS -->
+    <div class="page" id="page-etiquetas">
+      <div class="flex-between mb-20">
+        <div>
+          <div class="page-title">Generador de etiquetas</div>
+          <div class="page-sub">Calculá precios y armá hojas A4 listas para imprimir o guardar en PDF</div>
+        </div>
+        <a class="btn btn-secondary" href="etiquetas.html" target="_blank" rel="noopener">Abrir en pestaña aparte</a>
+      </div>
+      <div class="card" style="padding:0;overflow:hidden">
+        <iframe
+          title="Generador de etiquetas"
+          src="etiquetas.html"
+          style="width:100%;height:calc(100vh - 150px);min-height:720px;border:0;background:#f0f0f0;display:block"
+        ></iframe>
       </div>
     </div>
 
@@ -2726,6 +2747,7 @@ const pageTitles = {
   gastos: 'Gastos fijos',
   proveedores: 'Proveedores',
   envios: 'WhatsApp / Envíos',
+  etiquetas: 'Generador de etiquetas',
   devoluciones: 'Devoluciones y cambios',
   margen: 'Calculadora de margen',
   config: 'Configuración',
@@ -2747,6 +2769,13 @@ function goTo(page) {
   if (page === 'gastos') renderGastos();
   if (page === 'proveedores') renderProveedores();
   if (page === 'envios') renderEnvios();
+  if (page === 'etiquetas') {
+    const iframe = document.querySelector('#page-etiquetas iframe');
+    if (iframe && !iframe.dataset.loaded) {
+      iframe.dataset.loaded = 'true';
+      iframe.src = iframe.getAttribute('src');
+    }
+  }
   if (page === 'devoluciones') renderDevoluciones();
   if (page === 'margen') renderMargen();
   if (page === 'novedades') renderNovedades();

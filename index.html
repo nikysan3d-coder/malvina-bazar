@@ -517,6 +517,11 @@
 
   .form-input:focus, .form-select:focus { border-color: var(--accent); }
 
+  th.sortable-th { cursor: pointer; user-select: none; white-space: nowrap; }
+  th.sortable-th:hover { color: var(--accent); }
+  .sort-arrow { margin-left: 5px; color: var(--text3); font-size: 10px; }
+  th.sortable-th.active .sort-arrow { color: var(--accent); }
+
   .alert {
     padding: 12px 16px;
     border-radius: var(--radius-sm);
@@ -1253,14 +1258,14 @@
           <table>
             <thead>
               <tr>
-                <th>Proveedor</th>
-                <th>Fecha compra</th>
-                <th>Fecha pago</th>
-                <th>Forma pago</th>
-                <th class="num">Monto</th>
+                <th class="sortable-th" data-prov-table="deudas" data-sort-key="proveedor" onclick="ordenarProveedores('deudas','proveedor')">Proveedor <span class="sort-arrow">↕</span></th>
+                <th class="sortable-th" data-prov-table="deudas" data-sort-key="fecha" onclick="ordenarProveedores('deudas','fecha')">Fecha compra <span class="sort-arrow">↕</span></th>
+                <th class="sortable-th" data-prov-table="deudas" data-sort-key="fechaPago" onclick="ordenarProveedores('deudas','fechaPago')">Fecha pago <span class="sort-arrow">↕</span></th>
+                <th class="sortable-th" data-prov-table="deudas" data-sort-key="formaPago" onclick="ordenarProveedores('deudas','formaPago')">Forma pago <span class="sort-arrow">↕</span></th>
+                <th class="num sortable-th" data-prov-table="deudas" data-sort-key="monto" onclick="ordenarProveedores('deudas','monto')">Monto <span class="sort-arrow">↕</span></th>
                 <th>Descuento</th>
-                <th class="num">A pagar</th>
-                <th>Estado</th>
+                <th class="num sortable-th" data-prov-table="deudas" data-sort-key="aPagar" onclick="ordenarProveedores('deudas','aPagar')">A pagar <span class="sort-arrow">↕</span></th>
+                <th class="sortable-th" data-prov-table="deudas" data-sort-key="estado" onclick="ordenarProveedores('deudas','estado')">Estado <span class="sort-arrow">↕</span></th>
                 <th></th>
               </tr>
             </thead>
@@ -1274,13 +1279,13 @@
           <table>
             <thead>
               <tr>
-                <th>Fecha compra</th>
-                <th>Fecha pago</th>
-                <th>Proveedor</th>
-                <th class="num">Monto</th>
+                <th class="sortable-th" data-prov-table="historial" data-sort-key="fecha" onclick="ordenarProveedores('historial','fecha')">Fecha compra <span class="sort-arrow">↕</span></th>
+                <th class="sortable-th" data-prov-table="historial" data-sort-key="fechaPago" onclick="ordenarProveedores('historial','fechaPago')">Fecha pago <span class="sort-arrow">↕</span></th>
+                <th class="sortable-th" data-prov-table="historial" data-sort-key="proveedor" onclick="ordenarProveedores('historial','proveedor')">Proveedor <span class="sort-arrow">↕</span></th>
+                <th class="num sortable-th" data-prov-table="historial" data-sort-key="monto" onclick="ordenarProveedores('historial','monto')">Monto <span class="sort-arrow">↕</span></th>
                 <th>Descuento</th>
-                <th class="num">A pagar</th>
-                <th>Estado</th>
+                <th class="num sortable-th" data-prov-table="historial" data-sort-key="aPagar" onclick="ordenarProveedores('historial','aPagar')">A pagar <span class="sort-arrow">↕</span></th>
+                <th class="sortable-th" data-prov-table="historial" data-sort-key="estado" onclick="ordenarProveedores('historial','estado')">Estado <span class="sort-arrow">↕</span></th>
                 <th>Notas</th>
                 <th></th>
               </tr>
@@ -1344,6 +1349,7 @@
         </div>
         <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
           <input type="date" class="form-input" id="envios-fecha-sel" style="width:160px" onchange="renderEnvios()">
+          <button class="btn btn-secondary" onclick="abrirModalAnuncios()">Administrar anuncios</button>
           <button class="btn btn-secondary" onclick="abrirModalKmEnvios()">+ Km de envíos</button>
           <button class="btn btn-primary" onclick="abrirModalEnvio()">+ Nuevo envío</button>
         </div>
@@ -1360,6 +1366,7 @@
               <thead>
                 <tr>
                   <th>Cliente</th>
+                  <th>Anuncio</th>
                   <th>Entrega</th>
                   <th class="num">Venta / Cobrar</th>
                   <th>Estado</th>
@@ -1661,6 +1668,13 @@
         <input type="date" class="form-input" id="envio-fecha-entrega">
       </div>
     </div>
+    <div class="form-group">
+      <label class="form-label">Anuncio de origen</label>
+      <div style="display:flex;gap:8px;align-items:center">
+        <select class="form-select" id="envio-anuncio"></select>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="abrirModalAnuncios()" style="white-space:nowrap">Gestionar</button>
+      </div>
+    </div>
     <div class="grid-2" style="gap:12px">
       <div class="form-group">
         <label class="form-label">Cliente</label>
@@ -1757,6 +1771,22 @@
     <div class="flex-end">
       <button class="btn btn-secondary" onclick="closeModal('modal-envio')">Cancelar</button>
       <button class="btn btn-primary" id="envio-save-btn" onclick="guardarEnvio()">Guardar envío</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: anuncios de WhatsApp -->
+<div class="modal-overlay" id="modal-anuncios-whatsapp">
+  <div class="modal" style="width:520px">
+    <div class="modal-title">Anuncios de origen</div>
+    <div style="font-size:12px;color:var(--text3);margin-bottom:14px">Agregá nombres cortos y reconocibles. Al eliminar uno, las ventas históricas conservan su referencia.</div>
+    <div style="display:flex;gap:8px;margin-bottom:16px">
+      <input type="text" class="form-input" id="nuevo-anuncio-whatsapp" placeholder="Ej: Sartén Stone 24 cm — Video 1" onkeydown="if(event.key==='Enter'){event.preventDefault();agregarAnuncioWhatsapp()}">
+      <button class="btn btn-primary" onclick="agregarAnuncioWhatsapp()">Agregar</button>
+    </div>
+    <div id="lista-anuncios-whatsapp" style="display:flex;flex-direction:column;gap:8px"></div>
+    <div class="flex-end" style="margin-top:18px">
+      <button class="btn btn-secondary" onclick="closeModal('modal-anuncios-whatsapp')">Cerrar</button>
     </div>
   </div>
 </div>
@@ -2372,6 +2402,18 @@ const DEFAULT_DATA = {
   alertasLeidas: [],
   pedidos: [],
   enviosWhatsapp: [],
+  anunciosWhatsapp: [
+    'Sartén Stone 24 cm',
+    'Especiero Hudson 12 frascos',
+    'Mandolina 4 en 1',
+    'Pavas Hudson 2,5 L',
+    'Termo Hudson 750 ml',
+    'Cubiertos Hudson',
+    'Pava pico matero',
+    'Molinillo de pimienta',
+    'Rociador de aceite',
+    'Cacerolas Hudson'
+  ],
   kmJuan: []
 };
 
@@ -2385,6 +2427,10 @@ let syncTimer = null;
 let saveInProgress = false;
 let pendingSave = false;
 let syncClientId = '';
+const provSortState = {
+  deudas: { key: 'fechaPago', dir: 'asc' },
+  historial: { key: 'fecha', dir: 'desc' }
+};
 
 try {
   syncClientId = localStorage.getItem('malvina_sync_client');
@@ -2418,6 +2464,7 @@ function ensureDBIntegrity() {
   if (!DB.alertasLeidas) DB.alertasLeidas = [];
   if (!DB.pedidos) DB.pedidos = [];
   if (!DB.enviosWhatsapp) DB.enviosWhatsapp = JSON.parse(JSON.stringify(DEFAULT_DATA.enviosWhatsapp));
+  if (!DB.anunciosWhatsapp) DB.anunciosWhatsapp = JSON.parse(JSON.stringify(DEFAULT_DATA.anunciosWhatsapp));
   if (!DB.kmJuan) DB.kmJuan = JSON.parse(JSON.stringify(DEFAULT_DATA.kmJuan));
   if (!DB.catalogoGastos) DB.catalogoGastos = JSON.parse(JSON.stringify(DEFAULT_DATA.catalogoGastos));
   if (!DB.compras) DB.compras = [];
@@ -4360,6 +4407,65 @@ function abrirModalEnvio() {
   openModal('modal-envio');
 }
 
+function getAnunciosWhatsapp() {
+  DB.anunciosWhatsapp = Array.isArray(DB.anunciosWhatsapp) ? DB.anunciosWhatsapp : [];
+  return DB.anunciosWhatsapp;
+}
+
+function poblarSelectAnunciosWhatsapp(seleccionado = '') {
+  const select = document.getElementById('envio-anuncio');
+  if (!select) return;
+  const anuncios = getAnunciosWhatsapp().slice().sort((a,b)=>a.localeCompare(b, 'es', { sensitivity:'base' }));
+  const opciones = ['<option value="">Sin identificar / orgánico</option>'];
+  if (seleccionado && !anuncios.includes(seleccionado)) {
+    opciones.push(`<option value="${escapeHtml(seleccionado)}">${escapeHtml(seleccionado)} (eliminado)</option>`);
+  }
+  opciones.push(...anuncios.map(a => `<option value="${escapeHtml(a)}">${escapeHtml(a)}</option>`));
+  select.innerHTML = opciones.join('');
+  select.value = seleccionado || '';
+}
+
+function abrirModalAnuncios() {
+  openModal('modal-anuncios-whatsapp');
+  renderListaAnunciosWhatsapp();
+  setTimeout(()=>document.getElementById('nuevo-anuncio-whatsapp')?.focus(), 0);
+}
+
+function renderListaAnunciosWhatsapp() {
+  const cont = document.getElementById('lista-anuncios-whatsapp');
+  if (!cont) return;
+  const anuncios = getAnunciosWhatsapp().slice().sort((a,b)=>a.localeCompare(b, 'es', { sensitivity:'base' }));
+  cont.innerHTML = anuncios.length ? anuncios.map(a => `
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 11px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface2)">
+      <span style="font-size:13px">${escapeHtml(a)}</span>
+      <button class="action-btn danger" onclick="eliminarAnuncioWhatsapp(decodeURIComponent('${encodeURIComponent(a).replace(/'/g, '%27')}'))">Eliminar</button>
+    </div>`).join('') : '<div style="font-size:13px;color:var(--text3);padding:10px 0">Todavía no hay anuncios cargados.</div>';
+}
+
+function agregarAnuncioWhatsapp() {
+  const input = document.getElementById('nuevo-anuncio-whatsapp');
+  const nombre = input?.value.trim().replace(/\s+/g, ' ');
+  if (!nombre) return;
+  const anuncios = getAnunciosWhatsapp();
+  if (anuncios.some(a => a.localeCompare(nombre, 'es', { sensitivity:'base' }) === 0)) {
+    alert('Ese anuncio ya está cargado.');
+    return;
+  }
+  anuncios.push(nombre);
+  input.value = '';
+  saveDB();
+  renderListaAnunciosWhatsapp();
+  poblarSelectAnunciosWhatsapp(nombre);
+}
+
+function eliminarAnuncioWhatsapp(nombre) {
+  if (!confirm(`¿Eliminar "${nombre}" del desplegable? Las ventas anteriores conservarán ese dato.`)) return;
+  DB.anunciosWhatsapp = getAnunciosWhatsapp().filter(a => a !== nombre);
+  saveDB();
+  renderListaAnunciosWhatsapp();
+  poblarSelectAnunciosWhatsapp(document.getElementById('envio-anuncio')?.value || '');
+}
+
 function abrirModalKmEnvios(id = '') {
   openModal('modal-km-juan');
   document.getElementById('km-edit-id').value = '';
@@ -4467,7 +4573,7 @@ function renderEnvios() {
   const tbody = document.getElementById('envios-tabla');
   if (tbody) {
     if (envios.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;padding:30px;color:var(--text3)">Sin envíos para esta fecha</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="9" style="text-align:center;padding:30px;color:var(--text3)">Sin envíos para esta fecha</td></tr>`;
     } else {
       tbody.innerHTML = envios.map(e => `
         <tr>
@@ -4476,6 +4582,7 @@ function renderEnvios() {
             <div style="font-size:11px;color:var(--text3)">${e.telefono || ''}</div>
             <div style="font-size:11px;color:var(--text3)">${e.producto || ''}</div>
           </td>
+          <td>${e.anuncio ? `<span class="badge badge-info">${escapeHtml(e.anuncio)}</span>` : '<span style="color:var(--text3);font-size:12px">—</span>'}</td>
           <td>
             <div style="font-size:12px;color:var(--text2)">${e.zona || '—'}</div>
             <div style="font-size:11px;color:var(--text3)">${e.direccion || ''}</div>
@@ -4572,6 +4679,7 @@ function guardarEnvio() {
     direccion: document.getElementById('envio-direccion').value.trim(),
     zona: document.getElementById('envio-zona').value.trim(),
     producto: document.getElementById('envio-producto').value.trim(),
+    anuncio: document.getElementById('envio-anuncio').value,
     monto: montoCobrar,
     montoVenta: montoVenta || montoCobrar,
     montoCobrar,
@@ -4659,6 +4767,7 @@ function editarEnvio(id) {
   document.getElementById('envio-telefono').value = e.telefono || '';
   document.getElementById('envio-direccion').value = e.direccion || '';
   document.getElementById('envio-producto').value = e.producto || '';
+  poblarSelectAnunciosWhatsapp(e.anuncio || '');
   document.getElementById('envio-zona').value = e.zona || '';
   document.getElementById('envio-monto-venta').value = montoVentaEnvio(e) || '';
   document.getElementById('envio-monto-cobrar').value = montoCobrarEnvio(e) || '';
@@ -5259,23 +5368,62 @@ function provTab(tab, el) {
   document.getElementById(tabId).classList.add('active');
 }
 
+function ordenarProveedores(tabla, key) {
+  const state = provSortState[tabla];
+  if (!state) return;
+  if (state.key === key) state.dir = state.dir === 'asc' ? 'desc' : 'asc';
+  else {
+    state.key = key;
+    state.dir = ['fecha','fechaPago','monto','aPagar'].includes(key) ? 'asc' : 'asc';
+  }
+  renderProveedores();
+}
+
+function valorOrdenCompra(c, key) {
+  const prov = DB.proveedores.find(p => p.id === c.provId);
+  const fechaPago = c.fechaPago || vencimiento(c.fecha, prov?.diasPago || 0) || '';
+  const atrasada = !c.pagado && fechaPago && fechaPago < today();
+  const valores = {
+    proveedor: prov?.nombre || '',
+    fecha: c.fecha || '',
+    fechaPago,
+    formaPago: c.formaPago || '',
+    monto: Number(c.monto || 0),
+    aPagar: Number(c.aPagar || c.monto || 0),
+    estado: c.pagado ? 'Pagado' : (atrasada ? 'Atrasado' : 'Pendiente')
+  };
+  return valores[key];
+}
+
+function ordenarCompras(lista, tabla) {
+  const state = provSortState[tabla];
+  return lista.slice().sort((a,b) => {
+    const va = valorOrdenCompra(a, state.key);
+    const vb = valorOrdenCompra(b, state.key);
+    let cmp;
+    if (typeof va === 'number' && typeof vb === 'number') cmp = va - vb;
+    else cmp = String(va || '').localeCompare(String(vb || ''), 'es', { numeric:true, sensitivity:'base' });
+    if (cmp === 0) cmp = String(a.id || '').localeCompare(String(b.id || ''));
+    return state.dir === 'asc' ? cmp : -cmp;
+  });
+}
+
+function actualizarIndicadoresOrdenProveedores() {
+  document.querySelectorAll('th.sortable-th[data-prov-table]').forEach(th => {
+    const state = provSortState[th.dataset.provTable];
+    const activo = state && state.key === th.dataset.sortKey;
+    th.classList.toggle('active', !!activo);
+    const arrow = th.querySelector('.sort-arrow');
+    if (arrow) arrow.textContent = activo ? (state.dir === 'asc' ? '▲' : '▼') : '↕';
+  });
+}
+
 function renderProveedores() {
   // Poblar selector de mes si está vacío
   populateProvMesSel();
   const mesKey = document.getElementById('prov-mes-sel')?.value || currentMesKey();
 
-  const deudas = DB.compras.filter(c => !c.pagado).sort((a,b) => {
-    const provA = DB.proveedores.find(p => p.id === a.provId);
-    const provB = DB.proveedores.find(p => p.id === b.provId);
-    const fechaA = a.fechaPago || vencimiento(a.fecha, provA?.diasPago || 0);
-    const fechaB = b.fechaPago || vencimiento(b.fecha, provB?.diasPago || 0);
-    const da = diasHastaFecha(fechaA);
-    const db = diasHastaFecha(fechaB);
-    if (da === null && db === null) return (provA?.nombre||'').localeCompare(provB?.nombre||'', 'es');
-    if (da === null) return 1;
-    if (db === null) return -1;
-    return da - db;
-  });
+  const deudas = ordenarCompras(DB.compras.filter(c => !c.pagado), 'deudas');
   const totalDeuda = deudas.reduce((s,c) => s+c.monto, 0);
 
   // Compras del mes: usar fechaPago o fecha como referencia del mes
@@ -5321,7 +5469,7 @@ function renderProveedores() {
     }).join('');
 
   // Historial — todas las compras ordenadas por fecha
-  const todasCompras = [...DB.compras].sort((a,b) => (b.fecha||'').localeCompare(a.fecha||''));
+  const todasCompras = ordenarCompras(DB.compras, 'historial');
   document.getElementById('historial-tabla').innerHTML = todasCompras.length === 0
     ? `<tr><td colspan="9" style="text-align:center;padding:32px;color:var(--text3)">Sin compras registradas</td></tr>`
     : todasCompras.map(c => {
@@ -5359,6 +5507,7 @@ function renderProveedores() {
       </div></td>
     </tr>
   `).join('');
+  actualizarIndicadoresOrdenProveedores();
 }
 
 function updateDescuento() {
@@ -6631,6 +6780,7 @@ function openModal(id) {
     document.getElementById('envio-telefono').value = '';
     document.getElementById('envio-direccion').value = '';
     document.getElementById('envio-producto').value = '';
+    poblarSelectAnunciosWhatsapp('');
     document.getElementById('envio-zona').value = '';
     document.getElementById('envio-monto-venta').value = '';
     document.getElementById('envio-monto-cobrar').value = '';
@@ -6682,6 +6832,9 @@ document.querySelectorAll('.modal-overlay').forEach(m => {
 // HELPERS
 // ============================================================
 function uid() { return Math.random().toString(36).substr(2,9); }
+function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[ch]));
+}
 function today() { return new Date().toISOString().split('T')[0]; }
 function currentMesKey() {
   const hoy = new Date();

@@ -4837,10 +4837,21 @@ function populateGastosMesSel() {
   const meses = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
   const hoy = new Date();
   const sel = document.getElementById('gastos-mes-sel');
-  sel.innerHTML = meses.map((m,i) => {
-    const key = `${hoy.getFullYear()}-${String(i+1).padStart(2,'0')}`;
-    return `<option value="${key}" ${i===hoy.getMonth()?'selected':''}>${m} ${hoy.getFullYear()}</option>`;
-  }).join('');
+  if (!sel) return;
+  const seleccionado = sel.value || currentMesKey();
+  const anio = hoy.getFullYear();
+  const anios = new Set([2026, 2027, anio - 1, anio, anio + 1]);
+  for (const key of collectMesKeysFromDates((DB.gastosFijos || []).map(g => g.mesKey))) {
+    anios.add(Number(key.slice(0, 4)));
+  }
+  sel.innerHTML = [...anios].sort((a,b) => a-b).map(a =>
+    `<optgroup label="${a}">${meses.map((m,i) => {
+      const key = `${a}-${String(i+1).padStart(2,'0')}`;
+      return `<option value="${key}">${m} ${a}</option>`;
+    }).join('')}</optgroup>`
+  ).join('');
+  sel.value = seleccionado;
+  if (!sel.value) sel.value = currentMesKey();
 }
 
 function collectMesKeysFromDates(dates) {

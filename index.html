@@ -1177,6 +1177,7 @@
         </div>
         <div style="display:flex;gap:10px;align-items:center">
           <select class="form-select" id="gastos-mes-sel" style="width:200px" onchange="renderGastos()"></select>
+          <button class="btn btn-secondary" type="button" onclick="avanzarMesGastos()">Mes siguiente →</button>
           <button class="btn btn-primary" onclick="openModal('modal-gasto')">+ Cargar gasto</button>
         </div>
       </div>
@@ -4852,6 +4853,13 @@ function populateGastosMesSel() {
   ).join('');
   sel.value = seleccionado;
   if (!sel.value) sel.value = currentMesKey();
+}
+
+function avanzarMesGastos() {
+  const sel = document.getElementById('gastos-mes-sel');
+  if (!sel || sel.selectedIndex + 1 >= sel.options.length) return;
+  sel.selectedIndex += 1;
+  renderGastos();
 }
 
 function collectMesKeysFromDates(dates) {
